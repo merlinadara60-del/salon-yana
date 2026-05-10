@@ -1,0 +1,393 @@
+// ============================================================
+// СКРИПТ ВОССТАНОВЛЕНИЯ ЛЕНДИНГА «ЯНА» В FIGMA
+// Как запустить:
+// 1. Откройте файл в Figma (браузер или десктоп)
+// 2. Меню → Plugins → Development → Open console
+// 3. Вставьте весь код → нажмите Enter / Run
+// ============================================================
+
+(async () => {
+  const page = figma.currentPage;
+
+  // ── Helpers ──────────────────────────────────────────────
+  function hex(h) {
+    return {
+      r: parseInt(h.slice(1,3),16)/255,
+      g: parseInt(h.slice(3,5),16)/255,
+      b: parseInt(h.slice(5,7),16)/255
+    };
+  }
+  const C = {
+    bgWarm:  hex('#FAF8F5'),
+    bgLight: hex('#E8E2D9'),
+    primary: hex('#8B7355'),
+    accent:  hex('#C87D6A'),
+    dark:    hex('#2C2420'),
+    white:   {r:1,g:1,b:1},
+    footer:  hex('#1E1A17'),
+    footerT: hex('#7A746D'),
+  };
+
+  function sf(color, opacity=1) { return [{type:'SOLID', color, opacity}]; }
+
+  async function loadFonts(family) {
+    const styles = ['Regular','Medium','SemiBold','Bold'];
+    for (const s of styles) {
+      try { await figma.loadFontAsync({family, style:s}); } catch(_) {}
+    }
+  }
+
+  // ── Fonts ─────────────────────────────────────────────────
+  let SERIF = 'Cormorant Garamond', SERIF_LT = 'Light', SERIF_BD = 'SemiBold';
+  try {
+    await figma.loadFontAsync({family:'Cormorant Garamond', style:'Light'});
+    await figma.loadFontAsync({family:'Cormorant Garamond', style:'SemiBold'});
+  } catch(_) {
+    SERIF='Playfair Display'; SERIF_LT='Regular'; SERIF_BD='Bold';
+    await figma.loadFontAsync({family:'Playfair Display', style:'Regular'});
+    await figma.loadFontAsync({family:'Playfair Display', style:'Bold'});
+  }
+
+  let SANS = 'Manrope';
+  try { await loadFonts('Manrope'); }
+  catch(_) { SANS='Inter'; await loadFonts('Inter'); }
+
+  // ── Node factories ────────────────────────────────────────
+  function T(str, fam, sty, size, color, opts={}) {
+    const t = figma.createText();
+    t.fontName = {family:fam, style:sty};
+    t.fontSize = size;
+    t.characters = str;
+    t.fills = sf(color);
+    if (opts.ls) t.letterSpacing = {value:opts.ls, unit:'PERCENT'};
+    if (opts.lh) t.lineHeight    = {value:opts.lh, unit:'PERCENT'};
+    if (opts.w)  { t.textAutoResize='HEIGHT'; t.resize(opts.w, t.height); }
+    if (opts.align) t.textAlignHorizontal = opts.align;
+    return t;
+  }
+
+  function R(w, h, color, opacity=1, cr=0) {
+    const r = figma.createRectangle();
+    r.resize(w, h);
+    r.fills = sf(color, opacity);
+    if (cr) r.cornerRadius = cr;
+    return r;
+  }
+
+  function F(w, h, name, bg=null, bgOp=1) {
+    const f = figma.createFrame();
+    f.resize(w, h);
+    f.name = name;
+    f.fills = bg ? sf(bg, bgOp) : [];
+    f.clipsContent = false;
+    return f;
+  }
+
+  function shadow(a=0.08, y=8, blur=24) {
+    return [{type:'DROP_SHADOW', color:{r:0,g:0,b:0,a},
+      offset:{x:0,y}, radius:blur, spread:0, visible:true, blendMode:'NORMAL'}];
+  }
+
+  // Clear page
+  for (const n of [...page.children]) n.remove();
+
+  const W = 1440;
+
+  // ════════════════════════════════════════════════════════
+  // NAV
+  // ════════════════════════════════════════════════════════
+  const nav = F(W, 80, 'Nav', C.bgWarm);
+
+  const logo = T('Яна', SERIF, SERIF_BD, 28, C.dark, {ls:2});
+  logo.x=140; logo.y=26; nav.appendChild(logo);
+
+  const navBtn = F(0, 0, 'Nav/CTA', C.accent);
+  navBtn.layoutMode='HORIZONTAL';
+  navBtn.paddingLeft=32; navBtn.paddingRight=32;
+  navBtn.paddingTop=12; navBtn.paddingBottom=12;
+  navBtn.primaryAxisSizingMode='AUTO'; navBtn.counterAxisSizingMode='AUTO';
+  navBtn.cornerRadius=32;
+  navBtn.appendChild(T('Записаться онлайн', SANS,'SemiBold',15,C.white));
+  nav.appendChild(navBtn);
+  navBtn.x = W - 140 - navBtn.width;
+  navBtn.y = (80 - navBtn.height) / 2;
+
+  const navLine = R(W, 1, C.primary, 0.1);
+  navLine.y=79; nav.appendChild(navLine);
+  nav.y=0; page.appendChild(nav);
+
+  // ════════════════════════════════════════════════════════
+  // HERO
+  // ════════════════════════════════════════════════════════
+  const hero = F(W, 820, 'Hero', C.bgWarm);
+  hero.y = 80;
+
+  // Left
+  const hL = F(560, 700, 'Hero/Left');
+  hL.x=140; hL.y=60;
+
+  const pill = F(0,0,'Pill', C.bgLight);
+  pill.layoutMode='HORIZONTAL';
+  pill.paddingLeft=20; pill.paddingRight=20;
+  pill.paddingTop=8; pill.paddingBottom=8;
+  pill.primaryAxisSizingMode='AUTO'; pill.counterAxisSizingMode='AUTO';
+  pill.cornerRadius=32;
+  pill.appendChild(T('Студия красоты в Чебоксарах', SANS,'SemiBold',12,C.primary,{ls:10}));
+  pill.x=0; pill.y=0; hL.appendChild(pill);
+
+  const h1a = T('Твои идеальные', SERIF, SERIF_LT, 68, C.dark, {lh:105, w:540});
+  h1a.y=56; hL.appendChild(h1a);
+  const h1b = T('брови и ресницы', SERIF, SERIF_BD, 68, C.accent, {lh:105, w:540});
+  h1b.y=140; hL.appendChild(h1b);
+
+  const desc = T(
+    'Создаём естественную красоту, которая подчёркивает твою индивидуальность.\nРаботаем с топовыми материалами и следим за трендами.',
+    SANS,'Regular',16,C.primary,{lh:175,w:480}
+  );
+  desc.y=244; hL.appendChild(desc);
+
+  // Stats
+  const sData = [{n:'500+',l:'Довольных клиенток'},{n:'3 года',l:'На рынке'},{n:'100%',l:'Натуральные материалы'}];
+  let sx=0;
+  const sRow = F(540,70,'Hero/Stats');
+  sRow.y=360;
+  for (const s of sData) {
+    const si = F(160,70,`stat-${s.n}`);
+    si.x=sx;
+    const sn = T(s.n, SERIF,SERIF_BD,36,C.accent); sn.y=0;
+    const sl = T(s.l, SANS,'Regular',12,C.primary,{ls:5,lh:145}); sl.y=44;
+    si.appendChild(sn); si.appendChild(sl);
+    sRow.appendChild(si); sx+=172;
+  }
+  hL.appendChild(sRow);
+
+  const b1 = F(0,52,'Btn/Primary',C.accent);
+  b1.layoutMode='HORIZONTAL'; b1.paddingLeft=36; b1.paddingRight=36;
+  b1.paddingTop=14; b1.paddingBottom=14;
+  b1.primaryAxisSizingMode='AUTO'; b1.counterAxisSizingMode='AUTO'; b1.cornerRadius=32;
+  b1.appendChild(T('Записаться онлайн', SANS,'SemiBold',16,C.white));
+  b1.y=456; hL.appendChild(b1);
+
+  const b2 = F(0,52,'Btn/Secondary');
+  b2.layoutMode='HORIZONTAL'; b2.paddingLeft=32; b2.paddingRight=32;
+  b2.paddingTop=14; b2.paddingBottom=14;
+  b2.primaryAxisSizingMode='AUTO'; b2.counterAxisSizingMode='AUTO'; b2.cornerRadius=32;
+  b2.strokes=[{type:'SOLID',color:C.primary,opacity:1}]; b2.strokeWeight=2;
+  b2.appendChild(T('Услуги и цены', SANS,'SemiBold',16,C.primary));
+  b2.x=b1.width+16; b2.y=456; hL.appendChild(b2);
+
+  hero.appendChild(hL);
+
+  // Right gallery
+  const hR = F(580, 700, 'Hero/Gallery');
+  hR.x=W-140-580; hR.y=60;
+  const gals = [
+    {x:0,   y:0,   w:272, h:420, lbl:'📷 Фото работ:\nестественные брови'},
+    {x:296, y:0,   w:272, h:200, lbl:'📷 Ламинирование\nресниц'},
+    {x:296, y:220, w:272, h:200, lbl:'📷 Оформление\nбровей'},
+    {x:0,   y:440, w:580, h:230, lbl:'📷 Комплекс: брови + ресницы'},
+  ];
+  for (const g of gals) {
+    const gi = F(g.w, g.h, 'GalItem', C.bgLight);
+    gi.cornerRadius=16; gi.effects=shadow(0.06,6,16);
+    gi.x=g.x; gi.y=g.y;
+    const gt = T(g.lbl, SANS,'Medium',13,C.primary,{lh:150, align:'CENTER', w:g.w-40});
+    gt.textAlignHorizontal='CENTER';
+    gt.x=(g.w-gt.width)/2; gt.y=g.h-gt.height-20;
+    gi.appendChild(gt); hR.appendChild(gi);
+  }
+  hero.appendChild(hR);
+  page.appendChild(hero);
+
+  // ════════════════════════════════════════════════════════
+  // УСЛУГИ
+  // ════════════════════════════════════════════════════════
+  const svc = F(W, 740, '🔷 Услуги', C.white);
+  svc.y = 900;
+
+  const svcLbl = T('НАШИ УСЛУГИ', SANS,'SemiBold',12,C.accent,{ls:15,align:'CENTER'});
+  svcLbl.textAlignHorizontal='CENTER'; svcLbl.x=(W-svcLbl.width)/2; svcLbl.y=60;
+  const svcTtl = T('Что мы делаем', SERIF,SERIF_LT,52,C.dark,{align:'CENTER'});
+  svcTtl.textAlignHorizontal='CENTER'; svcTtl.x=(W-svcTtl.width)/2; svcTtl.y=96;
+  svc.appendChild(svcLbl); svc.appendChild(svcTtl);
+
+  const cards = [
+    {
+      title:'Брови', price:'от 800₽', icon:'✦',
+      desc:'Архитектура, окрашивание и укладка для идеальной формы твоих бровей.',
+      features:['Коррекция формы бровей','Окрашивание краской','Долговременная укладка','Консультация по уходу']
+    },
+    {
+      title:'Ресницы', price:'от 1200₽', icon:'◇',
+      desc:'Ламинирование и ботокс ресниц для выразительного взгляда без макияжа.',
+      features:['Ламинирование ресниц','Ботокс для восстановления','Окрашивание в цвет','Эффект до 2 месяцев']
+    },
+    {
+      title:'Комплекс', price:'от 1800₽', icon:'★',
+      desc:'Сэкономь время и деньги — брови и ресницы за один визит со скидкой.',
+      features:['Брови + ламинирование ресниц','Полное оформление бровей','Экспресс-макияж глаз','Скидка 15% на комплекс']
+    },
+  ];
+
+  for (let i=0; i<3; i++) {
+    const s = cards[i];
+    const card = F(370, 530, `Card/${s.title}`, C.white);
+    card.cornerRadius=24; card.effects=shadow(0.09,10,32);
+    card.x=140+i*405; card.y=168;
+
+    // top accent line
+    const tbar = R(370, 4, C.accent, 1, 4);
+    card.appendChild(tbar);
+
+    // icon
+    const ibg = F(56,56,'icon-bg',C.bgLight); ibg.cornerRadius=16; ibg.x=36; ibg.y=28;
+    const it = T(s.icon, SANS,'Bold',20,C.accent);
+    it.x=(56-it.width)/2; it.y=(56-it.height)/2;
+    ibg.appendChild(it); card.appendChild(ibg);
+
+    const ct = T(s.title, SERIF,SERIF_BD,32,C.dark); ct.x=36; ct.y=106; card.appendChild(ct);
+    const cp = T(s.price, SERIF,SERIF_BD,22,C.accent); cp.x=36; cp.y=150; card.appendChild(cp);
+    const cd = T(s.desc, SANS,'Regular',14,C.primary,{lh:165,w:298}); cd.x=36; cd.y=190; card.appendChild(cd);
+
+    const div = R(298,1,C.bgLight); div.x=36; div.y=274; card.appendChild(div);
+
+    let fy=294;
+    for (const feat of s.features) {
+      const dot = R(5,5,C.accent,0.7,3); dot.x=36; dot.y=fy+6; card.appendChild(dot);
+      const ft = T(feat, SANS,'Regular',13,C.dark,{w:270}); ft.x=52; ft.y=fy; card.appendChild(ft);
+      fy+=27;
+    }
+
+    const cbtn = F(298,48,'card-btn',C.accent); cbtn.cornerRadius=32; cbtn.x=36; cbtn.y=442;
+    const cbtnT = T('Записаться', SANS,'SemiBold',15,C.white);
+    cbtnT.textAlignHorizontal='CENTER'; cbtnT.x=(298-cbtnT.width)/2; cbtnT.y=(48-cbtnT.height)/2;
+    cbtn.appendChild(cbtnT); card.appendChild(cbtn);
+
+    svc.appendChild(card);
+  }
+  page.appendChild(svc);
+
+  // ════════════════════════════════════════════════════════
+  // ПОРТФОЛИО
+  // ════════════════════════════════════════════════════════
+  const port = F(W, 640, '🖼 Портфолио', C.bgWarm);
+  port.y=1640;
+
+  const pLbl = T('НАШИ РАБОТЫ', SANS,'SemiBold',12,C.accent,{ls:15,align:'CENTER'});
+  pLbl.textAlignHorizontal='CENTER'; pLbl.x=(W-pLbl.width)/2; pLbl.y=56;
+  const pTtl = T('Портфолио до и после', SERIF,SERIF_LT,52,C.dark,{align:'CENTER'});
+  pTtl.textAlignHorizontal='CENTER'; pTtl.x=(W-pTtl.width)/2; pTtl.y=92;
+  port.appendChild(pLbl); port.appendChild(pTtl);
+
+  const portNames = [
+    'Архитектура бровей','Ламинирование ресниц','Окрашивание хной','Наращивание 2D',
+    'Коррекция бровей','Долговременная укладка','Классическое наращивание','3D объём'
+  ];
+  const pW = Math.floor((W - 280 - 84) / 8);
+  for (let i=0; i<8; i++) {
+    const pi = F(pW, 200, `port-${i+1}`, C.bgLight);
+    pi.cornerRadius=14; pi.effects=shadow(0.05,4,12);
+    pi.x=140+i*(pW+12); pi.y=192;
+    const pt = T(portNames[i], SANS,'Regular',11,C.primary,{lh:155,align:'CENTER',w:pW-24});
+    pt.textAlignHorizontal='CENTER'; pt.x=(pW-pt.width)/2; pt.y=164;
+    pi.appendChild(pt); port.appendChild(pi);
+  }
+  page.appendChild(port);
+
+  // ════════════════════════════════════════════════════════
+  // ПРЕИМУЩЕСТВА
+  // ════════════════════════════════════════════════════════
+  const ben = F(W, 500, '✓ Преимущества', C.white);
+  ben.y=2280;
+
+  const bLbl = T('ПОЧЕМУ ВЫБИРАЮТ НАС', SANS,'SemiBold',12,C.accent,{ls:15,align:'CENTER'});
+  bLbl.textAlignHorizontal='CENTER'; bLbl.x=(W-bLbl.width)/2; bLbl.y=56;
+  const bTtl = T('Наши преимущества', SERIF,SERIF_LT,52,C.dark,{align:'CENTER'});
+  bTtl.textAlignHorizontal='CENTER'; bTtl.x=(W-bTtl.width)/2; bTtl.y=92;
+  ben.appendChild(bLbl); ben.appendChild(bTtl);
+
+  const benItems = [
+    {icon:'⚡',title:'Быстрая запись',       desc:'Запишись онлайн за 30 секунд. Без звонков и ожидания.'},
+    {icon:'✦', title:'Топовые материалы',    desc:'Thuya, InLei, Dolce Vita — только проверенные бренды.'},
+    {icon:'★', title:'Опытные мастера',      desc:'Регулярное обучение и постоянное развитие команды.'},
+    {icon:'◈', title:'Гарантия результата',  desc:'Если что-то пошло не так — исправим бесплатно за 3 дня.'},
+  ];
+  const bW = Math.floor((W - 280 - 48) / 4);
+  for (let i=0; i<4; i++) {
+    const b = benItems[i];
+    const bc = F(bW, 240, `ben-${b.title}`, C.bgWarm);
+    bc.cornerRadius=20; bc.x=140+i*(bW+16); bc.y=188;
+    const ibg = F(52,52,'icon-bg',C.bgLight); ibg.cornerRadius=14; ibg.x=24; ibg.y=24;
+    const it = T(b.icon,SANS,'Bold',20,C.accent); it.x=(52-it.width)/2; it.y=(52-it.height)/2;
+    ibg.appendChild(it); bc.appendChild(ibg);
+    const bt = T(b.title,SANS,'SemiBold',16,C.dark,{w:bW-48}); bt.x=24; bt.y=96; bc.appendChild(bt);
+    const bd = T(b.desc,SANS,'Regular',13,C.primary,{lh:160,w:bW-48}); bd.x=24; bd.y=124; bc.appendChild(bd);
+    ben.appendChild(bc);
+  }
+  page.appendChild(ben);
+
+  // ════════════════════════════════════════════════════════
+  // CTA / ФОРМА ЗАПИСИ
+  // ════════════════════════════════════════════════════════
+  const cta = F(W, 500, '📋 Форма записи', C.dark);
+  cta.y=2780;
+
+  const ctT1 = T('Запишись сейчас и получи', SERIF,SERIF_LT,48,C.white,{align:'CENTER',w:700});
+  ctT1.textAlignHorizontal='CENTER'; ctT1.x=(W-700)/2; ctT1.y=52; cta.appendChild(ctT1);
+  const ctT2 = T('скидку 10%', SERIF,SERIF_BD,48,C.accent,{align:'CENTER',w:700});
+  ctT2.textAlignHorizontal='CENTER'; ctT2.x=(W-700)/2; ctT2.y=108; cta.appendChild(ctT2);
+  const ctDesc = T('Оставь заявку, и мы свяжемся с тобой в течение 15 минут.', SANS,'Regular',15,{r:0.65,g:0.60,b:0.55},{align:'CENTER',w:560});
+  ctDesc.textAlignHorizontal='CENTER'; ctDesc.x=(W-560)/2; ctDesc.y=178; cta.appendChild(ctDesc);
+
+  const formFields = ['Твоё имя','Телефон: +7 (___) ___-__-__','Выбери услугу: Брови / Ресницы / Комплекс'];
+  let fieldY=234;
+  for (const label of formFields) {
+    const field = F(540,50,'field',{r:1,g:1,b:1},0.08);
+    field.cornerRadius=12;
+    field.strokes=[{type:'SOLID',color:{r:1,g:1,b:1},opacity:0.15}]; field.strokeWeight=1;
+    field.x=(W-540)/2; field.y=fieldY;
+    const ft = T(label,SANS,'Regular',14,{r:0.55,g:0.50,b:0.45});
+    ft.x=20; ft.y=16; field.appendChild(ft); cta.appendChild(field);
+    fieldY+=62;
+  }
+
+  const ctaBtn = F(540,56,'cta-btn',C.accent); ctaBtn.cornerRadius=32;
+  ctaBtn.x=(W-540)/2; ctaBtn.y=fieldY+6;
+  const ctaBT = T('Записаться со скидкой 10%',SANS,'Bold',16,C.white);
+  ctaBT.textAlignHorizontal='CENTER'; ctaBT.x=(540-ctaBT.width)/2; ctaBT.y=(56-ctaBT.height)/2;
+  ctaBtn.appendChild(ctaBT); cta.appendChild(ctaBtn);
+  page.appendChild(cta);
+
+  // ════════════════════════════════════════════════════════
+  // FOOTER
+  // ════════════════════════════════════════════════════════
+  const foot = F(W, 360, 'Footer', C.footer);
+  foot.y=3280;
+
+  const fLogo = T('Яна',SERIF,SERIF_BD,28,C.white); fLogo.x=140; fLogo.y=48; foot.appendChild(fLogo);
+  const fDesc = T('Студия красоты в Чебоксарах.\nС 2022 года.',SANS,'Regular',13,C.footerT,{lh:165,w:240});
+  fDesc.x=140; fDesc.y=90; foot.appendChild(fDesc);
+
+  const footCols = [
+    {x:480, title:'Услуги',       items:['Брови','Ресницы','Ламинирование','Наращивание']},
+    {x:700, title:'Контакты',     items:['ТД X market','пр-т Тракторостроителей, 39Б','9 помещение, 1 этаж','+7 (995) 668-50-00']},
+    {x:960, title:'Режим работы', items:['Ежедневно','09:00 — 21:00','По записи']},
+  ];
+  for (const col of footCols) {
+    const ct = T(col.title,SANS,'SemiBold',15,C.white); ct.x=col.x; ct.y=48; foot.appendChild(ct);
+    let ly=86;
+    for (const item of col.items) {
+      const it = T(item,SANS,'Regular',13,C.footerT,{w:220,lh:150}); it.x=col.x; it.y=ly; foot.appendChild(it); ly+=28;
+    }
+  }
+
+  const fLine = R(W,1,C.white,0.08); fLine.y=300; foot.appendChild(fLine);
+  const copy = T('© 2026 Студия красоты «Яна». Все права защищены.',SANS,'Regular',13,{r:0.38,g:0.35,b:0.32},{align:'CENTER'});
+  copy.textAlignHorizontal='CENTER'; copy.x=(W-copy.width)/2; copy.y=322; foot.appendChild(copy);
+  page.appendChild(foot);
+
+  // ── Viewport ───────────────────────────────────────────
+  figma.viewport.scrollAndZoomIntoView(page.children);
+
+  return `✅ Готово! Создано ${page.children.length} секций лендинга «Яна»`;
+})();

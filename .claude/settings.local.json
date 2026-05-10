@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "mcp__Claude_in_Chrome__navigate",
+      "mcp__Claude_in_Chrome__computer",
+      "mcp__Claude_in_Chrome__get_page_text",
+      "mcp__Claude_in_Chrome__browser_batch",
+      "PowerShell(Start-Process \"C:\\\\Users\\\\PC\\\\Desktop\\\\������\\\\index.html\")",
+      "WebSearch",
+      "Bash(start \"\" \"C:\\\\Users\\\\PC\\\\Desktop\\\\плагин\\\\index.html\")",
+      "mcp__Claude_Preview__preview_start",
+      "PowerShell(Get-Command python -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-Command node -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-Command npx -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-ChildItem \"C:\\\\Program Files\\\\nodejs\" -ErrorAction SilentlyContinue; Get-ChildItem \"C:\\\\Program Files \\(x86\\)\\\\nodejs\" -ErrorAction SilentlyContinue; Get-ChildItem \"$env:APPDATA\\\\npm\" -ErrorAction SilentlyContinue | Select-Object Name -First 5)",
+      "Bash(where npm *)",
+      "Bash(where npx *)",
+      "Bash(where git *)",
+      "Bash(where node *)",
+      "Bash(where gh *)",
+      "Bash(where netlify *)",
+      "Bash(where surge *)",
+      "Bash(where python *)",
+      "Bash(where python3 *)",
+      "Bash(where pip *)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ]
+  }
+}
